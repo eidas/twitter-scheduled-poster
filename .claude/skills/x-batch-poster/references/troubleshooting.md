@@ -18,6 +18,24 @@
 - 一度手動でブラウザからログインして認証を済ませる
 - VPNを使っている場合はIPが安定するよう設定する
 
+## Chrome接続関連
+
+### 以前は動いていたのに `connect_over_cdp` がタイムアウトする
+症状:
+- `BrowserType.connect_over_cdp: Timeout 30000ms exceeded.`（Call log が `<ws connecting> ws://127.0.0.1:9222/devtools/browser/...` で止まる）
+- `playwright-cli attach --cdp=chrome` も「Could not connect to chrome」で失敗する
+- Chrome はポート（例: 9222）を listen しており、`DevToolsActivePort` も存在する
+
+原因: Chrome の自動更新などをきっかけに、リモートデバッグ機能がポートを開いたまま WebSocket 接続を受け付けない状態になる。
+
+対処:
+1. Chrome で `chrome://inspect/#remote-debugging` を開く
+2. 「Allow remote debugging for this browser instance」を一度 OFF にして、再度 ON にする
+3. 再実行する（接続許可のダイアログが出たら「許可」する）
+4. それでもダメなら Chrome を完全終了（タスクトレイ常駐含む）して再起動し、1 からやり直す
+
+補足: このモードでは `http://127.0.0.1:9222/json/version` は常に 404 を返す。そのため `check_env.py` の「応答なし」表示だけでは接続不可と判断できない。
+
 ## Spreadsheet関連
 
 ### 「gspread.exceptions.APIError: 403」
