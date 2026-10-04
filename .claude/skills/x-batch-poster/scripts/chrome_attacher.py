@@ -10,10 +10,13 @@
   3. DevToolsActivePort ファイルからポート読み取り
   4. デフォルト http://localhost:9222
 """
+import base64
 import json
 import os
 import platform
+import socket
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Optional
@@ -105,9 +108,45 @@ class ChromeAttacher:
         except (urllib.error.URLError, OSError, json.JSONDecodeError):
             return None
 
+    @staticmethod
+    def _ws_handshake(ws_url: str, timeout: float = 5.0) -> bool:
+        """WebSocket のアップグレード要求を送り、101 応答が返るか確認する.
+
+        chrome://inspect/#remote-debugging で有効化した Chrome は /json/version が
+        404 になるため、WebSocket エンドポイントへ直接ハンドシェイクして判定する。
+        """
+        parsed = urllib.parse.urlparse(ws_url)
+        host = parsed.hostname or "127.0.0.1"
+        port = parsed.port or 80
+        key = base64.b64encode(os.urandom(16)).decode()
+        request = (
+            f"GET {parsed.path or '/'} HTTP/1.1\r\n"
+            f"Host: {host}:{port}\r\n"
+            "Upgrade: websocket\r\n"
+            "Connection: Upgrade\r\n"
+            f"Sec-WebSocket-Key: {key}\r\n"
+            "Sec-WebSocket-Version: 13\r\n"
+            "\r\n"
+        )
+        try:
+            with socket.create_connection((host, port), timeout=timeout) as sock:
+                sock.sendall(request.encode())
+                status_line = sock.recv(1024).split(b"\r\n", 1)[0]
+                return b" 101 " in status_line
+        except OSError:
+            return False
+
     def is_reachable(self) -> bool:
-        """Chrome が /json/version に応答するか確認する（接続前ヘルスチェック）."""
-        return self._fetch_version_info(self._cdp_url) is not None
+        """Chrome が CDP 接続を受け付けるか確認する（接続前ヘルスチェック）.
+
+        /json/version に応答すればOK。ws:// の URL の場合は、/json/version が
+        無効なモードでも判定できるよう WebSocket ハンドシェイクで確認する。
+        """
+        if self._fetch_version_info(self._cdp_url) is not None:
+            return True
+        if urllib.parse.urlparse(self._cdp_url).scheme == "ws":
+            return self._ws_handshake(self._cdp_url)
+        return False
 
     def connect(self, playwright) -> Browser:
         """ヘルスチェック後に Chrome へ接続し Browser を返す.
@@ -152,5 +191,7 @@ class ChromeAttacher:
         return (
             "Chrome をリモートデバッグポート付きで起動してください:\n"
             f"  {cmd}\n"
-            "起動後、X.com (https://x.com) にログインしてから再実行してください。"
+            "起動後、X.com (https://x.com) にログインしてから再実行してください。\n"
+            "chrome://inspect/#remote-debugging で有効化している場合は、\n"
+            "「Allow remote debugging for this browser instance」を一度OFF→ONにしてください。"
         )
