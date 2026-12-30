@@ -74,6 +74,8 @@ SHEET_NAME=Sheet1
 
 ## 実行フロー
 
+コマンドはプロジェクトルートで実行する（`.venv` と `./credentials.json` を参照するため）。
+
 ### 【単発モード】テキストと日時を直接受け取った場合
 
 ユーザーから投稿テキストと予約日時（+ 任意でメディアパス）を直接受け取ったら以下を実行する。
@@ -81,13 +83,13 @@ Spreadsheetは不要。Googleサービスアカウント認証も不要。
 
 #### Step 1: 環境チェック
 ```bash
-uv run python scripts/check_env.py --skip-gsheet
+uv run python .claude/skills/x-batch-poster/scripts/check_env.py --skip-gsheet
 ```
 Chrome が未接続の場合は起動手順を案内して停止。
 
 #### Step 2: 単発投稿実行
 ```bash
-uv run python scripts/run_batch.py \
+uv run python .claude/skills/x-batch-poster/scripts/run_batch.py \
   --text "投稿テキスト" \
   --scheduled-at "YYYY-MM-DD HH:MM" \
   [--media "ファイルパス1,ファイルパス2"]
@@ -104,13 +106,13 @@ uv run python scripts/run_batch.py \
 
 #### Step 1: 環境チェック
 ```bash
-uv run python scripts/check_env.py
+uv run python .claude/skills/x-batch-poster/scripts/check_env.py
 ```
 不足があれば指示を出して停止。Chrome が未接続の場合は起動手順を案内する。
 
 #### Step 2: バッチ実行
 ```bash
-uv run python scripts/run_batch.py --max-rows <N> --spreadsheet-id <ID> --sheet-name <SHEET>
+uv run python .claude/skills/x-batch-poster/scripts/run_batch.py --max-rows <N> --spreadsheet-id <ID> --sheet-name <SHEET>
 ```
 
 内部処理:
@@ -130,7 +132,7 @@ uv run python scripts/run_batch.py --max-rows <N> --spreadsheet-id <ID> --sheet-
 
 ### Step 1: テストの実行
 ```bash
-uv run python scripts/run_batch.py --test
+uv run python .claude/skills/x-batch-poster/scripts/run_batch.py --test
 ```
 
 ## エラーハンドリング方針
