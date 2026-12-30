@@ -138,12 +138,13 @@ uv run python scripts/run_batch.py --test
 - **ネットワークエラー** — 1行あたり最大3回リトライ（5秒間隔）
 - **X.com 未ログイン** — 即座に全体停止。Chrome で X.com にログインして再実行
 - **Chrome 未接続** — 即座に停止。--remote-debugging-port 付きで Chrome を再起動
+- **送信後に成否不明** — 二重予約を防ぐためリトライせず failed を記録。再実行の前に X.com の予約済みポストを確認する
 - **レートリミット検知** — 30秒待機してリトライ
 - **セレクタ不一致** — X.comのUI変更の可能性あり → `references/x-selectors.md` を参照して更新
 
 ## X.com UI操作の詳細
 Playwrightでの操作手順とセレクタは `references/x-selectors.md` に集約。
-X.comのUI変更時はそのファイルのみ更新すればよい。
+X.comのUI変更時はそのファイルと `scripts/x_scheduler.py` のセレクタ定義を更新する。日本語UIのみ対応。
 
 ## トラブルシューティング
 よくある問題と対処法は `references/troubleshooting.md` を参照。

@@ -11,7 +11,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 from gsheet_ops import fetch_next_pending_row, write_result, count_pending_rows
-from x_scheduler import XScheduler
+from x_scheduler import ScheduleUnconfirmedError, XScheduler
 
 
 MAX_RETRIES = 3
@@ -100,6 +100,10 @@ def process_single_row(
             print(f"  ✓ 予約設定完了")
             write_result(spreadsheet_id, sheet_name, row_number, "scheduled")
             return "scheduled"
+        except ScheduleUnconfirmedError as e:
+            # 二重予約を防ぐため再試行しない
+            last_error = str(e)
+            break
         except RuntimeError as e:
             last_error = str(e)
             if "ログインを確認していません" in last_error or "ログインされていません" in last_error:
@@ -112,7 +116,7 @@ def process_single_row(
                 if attempt < MAX_RETRIES:
                     time.sleep(RETRY_DELAY)
 
-    # 全リトライ失敗
+    # 全リトライ失敗、または送信後に成否不明
     print(f"  ✗ 失敗: {last_error}")
     write_result(spreadsheet_id, sheet_name, row_number, "failed", last_error)
     return "failed"
@@ -172,6 +176,10 @@ def run_single(text: str, scheduled_at_str: str, media: Optional[str] = None):
                 scheduler.schedule_post(text=text, scheduled_at=dt, media_paths=media_paths)
                 print("✓ 予約設定完了")
                 return
+            except ScheduleUnconfirmedError as e:
+                # 二重予約を防ぐため再試行しない
+                last_error = str(e)
+                break
             except RuntimeError as e:
                 last_error = str(e)
                 if "ログインを確認していません" in last_error or "ログインされていません" in last_error:

@@ -163,7 +163,8 @@ class ChromeAttacher:
         #         f"{self.launch_hint()}"
         #     )
         try:
-            return playwright.chromium.connect_over_cdp(self._cdp_url)
+            # Chrome の接続許可ダイアログを人が押すまでの時間を見込む
+            return playwright.chromium.connect_over_cdp(self._cdp_url, timeout=60000)
         except Exception as e:
             raise RuntimeError(
                 f"Chrome への接続に失敗しました（{self._cdp_url}）\n"
@@ -193,5 +194,7 @@ class ChromeAttacher:
             f"  {cmd}\n"
             "起動後、X.com (https://x.com) にログインしてから再実行してください。\n"
             "chrome://inspect/#remote-debugging で有効化している場合は、\n"
-            "「Allow remote debugging for this browser instance」を一度OFF→ONにしてください。"
+            "「Allow remote debugging for this browser instance」を一度OFF→ONにしてください。\n"
+            "許可してもタイムアウトする場合は、無応答のタブがないか確認してください"
+            "（references/troubleshooting.md）。"
         )
